@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Scenario, EvaluationResult } from '../types/field';
-import { Lightbulb, ShieldAlert, Award, Compass, Sparkles } from 'lucide-react';
+import { Lightbulb, ShieldAlert } from 'lucide-react';
 
 interface ScenarioTacticalGuideProps {
   scenario: Scenario;
@@ -39,30 +39,32 @@ export default function ScenarioTacticalGuide({ scenario, evaluation }: Scenario
   const tips = getScenarioTips();
 
   return (
-    <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4 mt-3">
-      <div className="flex items-center gap-2 mb-3">
-        <div className="w-5 h-5 rounded-md bg-amber-500/20 flex items-center justify-center">
-          <Lightbulb size={12} className="text-amber-400" />
+    <div className="card">
+      <div className="card-head">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-amber-500/25 bg-amber-500/15">
+            <Lightbulb size={14} className="text-amber-400" />
+          </div>
+          <h3 className="card-title truncate">Captain's Tactical Brief</h3>
         </div>
-        <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider">Captain's Tactical Brief</h3>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-2">
         {tips.map((tip, idx) => (
-          <div key={idx} className="bg-slate-800/40 border border-slate-800 rounded-lg p-2.5 flex items-start gap-2.5">
-            <span className="w-4 h-4 rounded-full bg-slate-700/80 text-[10px] font-bold text-slate-300 flex items-center justify-center flex-shrink-0 mt-0.5">
+          <div key={idx} className="flex items-start gap-2.5 rounded-inner border border-slate-800/80 bg-slate-800/30 p-2.5">
+            <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-slate-700/80 text-[11px] font-bold text-slate-300">
               {idx + 1}
             </span>
-            <div>
-              <p className="text-xs font-semibold text-slate-200">{tip.title}</p>
-              <p className="text-[11px] text-slate-400 leading-relaxed mt-0.5">{tip.desc}</p>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold text-slate-200">{tip.title}</p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">{tip.desc}</p>
             </div>
           </div>
         ))}
       </div>
 
       {evaluation && evaluation.exposedZones.length > 0 && (
-        <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center gap-2 text-[11px] text-amber-300/90">
+        <div className="mt-3 flex items-start gap-2 border-t border-slate-800/80 pt-3 text-[11px] text-amber-300/90">
           <ShieldAlert size={13} className="text-amber-400 flex-shrink-0" />
           <span>Priority Alert: Reinforce <strong className="text-amber-200 font-semibold">{evaluation.exposedZones[0]}</strong> to boost tactical score.</span>
         </div>
@@ -70,4 +72,3 @@ export default function ScenarioTacticalGuide({ scenario, evaluation }: Scenario
     </div>
   );
 }
-

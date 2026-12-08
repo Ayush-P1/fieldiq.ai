@@ -1,23 +1,83 @@
-# Node
+# ─────────────────────────────────────────────────────────────────────────────
+# FieldIQ — repository hygiene
+# React + TypeScript + Vite (frontend) · FastAPI + Python 3.9+ (backend)
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Secrets & environment ────────────────────────────────────────────────────
+# Real credentials never belong in git: commit `.env.example`, not `.env`.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
+
+# ── Node / frontend ──────────────────────────────────────────────────────────
 node_modules/
 dist/
+dist-ssr/
+build/
+.next/
+out/
 .vite/
+coverage/
+.eslintcache
+.oxlintcache
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-# Python
+# ── Python / backend ─────────────────────────────────────────────────────────
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
-env/
-venv/
 .venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+.eggs/
 
-# Environment Variables (Keep API keys secret!)
-.env
-.env.local
+# ── Runtime state (regenerated locally) ──────────────────────────────────────
+backend/data/leaderboard.json
+backend/data/*.tmp
 
-# OS
-.DS_Store
+# ── Logs & scratch files ─────────────────────────────────────────────────────
 *.log
+logs/
+tmp/
+*.tmp
+*.bak
+*.orig
+*.rej
+*.swp
+*~
 
+# ── OS metadata ──────────────────────────────────────────────────────────────
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+
+# ── Editors ──────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.suo
+*.njsproj
+*.sln
+*.sw?
+
+# ── Local agent / chat tooling (not part of the app) ─────────────────────────
+.freebuff/
+.cloud-attachments/
+.agents/

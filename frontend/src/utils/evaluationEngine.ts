@@ -233,19 +233,12 @@ export function getPositionName(x: number, y: number): string {
   let angle = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
   if (angle < 0) angle += 360;
 
-  // Simplified position naming based on angle
-  if (angle < 22.5 || angle >= 337.5) return 'Fine Leg';
-  if (angle < 67.5) return isDeep ? 'Deep Fine Leg' : 'Fine Leg';
-  if (angle < 90) return isDeep ? 'Deep Square Leg' : 'Square Leg';
-  if (angle < 112.5) return isDeep ? 'Deep Mid-Wicket' : 'Mid-Wicket';
-  if (angle < 135) return isDeep ? 'Long-On' : 'Mid-On';
-  if (angle < 157.5) return isDeep ? 'Long-On' : 'Mid-On';
-  if (angle < 180) return isDeep ? 'Long-Off' : 'Mid-Off';
-  if (angle < 202.5) return isDeep ? 'Long-Off' : 'Mid-Off';
-  if (angle < 225) return isDeep ? 'Deep Cover' : 'Extra Cover';
-  if (angle < 247.5) return isDeep ? 'Deep Cover' : 'Cover';
-  if (angle < 270) return isDeep ? 'Deep Point' : 'Point';
-  if (angle < 292.5) return isDeep ? 'Third Man' : 'Gully';
-  if (angle < 315) return isDeep ? 'Third Man' : 'Slip';
-  return isDeep ? 'Deep Fine Leg' : 'Slip';
+  // Naming matches the drawn ground (right-hander): top = straight, left = leg side.
+  if (angle < 22.5 || angle >= 337.5) return isDeep ? (angle < 180 ? 'Long-Off' : 'Long-On') : (angle < 180 ? 'Mid-Off' : 'Mid-On');
+  if (angle < 67.5) return isDeep ? 'Deep Cover' : 'Cover';
+  if (angle < 112.5) return isDeep ? 'Deep Point' : 'Point';
+  if (angle < 180) return isDeep ? 'Third Man' : angle < 157.5 ? 'Gully' : 'Slip';
+  if (angle < 247.5) return isDeep ? 'Fine Leg' : 'Short Fine Leg';
+  if (angle < 292.5) return isDeep ? 'Deep Square Leg' : 'Square Leg';
+  return isDeep ? 'Deep Mid-Wicket' : 'Mid-Wicket';
 }

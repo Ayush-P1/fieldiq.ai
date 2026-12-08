@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import type { ChatMessage, Scenario, Fielder, EvaluationResult } from '../types/field';
 import { sendChatMessage } from '../services/api';
-import { MessageSquare, Send, Cpu, Sparkles } from 'lucide-react';
+import { MessageSquare, Send } from 'lucide-react';
 
 interface CaptainChatProps {
   scenario: Scenario;
@@ -22,13 +22,12 @@ export default function CaptainChat({ scenario, fielders, evaluation }: CaptainC
     {
       id: 'welcome',
       role: 'captain',
-      content: `Welcome, Captain! I'm your AI field-setting advisor for the "${scenario.name}" scenario. Ask me anything about your field placement, exposed zones, or tactical decisions.`,
+      content: `Welcome, Captain. Ask about your field placement, exposed zones, or tactical decisions for "${scenario.name}".`,
       timestamp: new Date(),
     },
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isLLM, setIsLLM] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -87,27 +86,21 @@ export default function CaptainChat({ scenario, fielders, evaluation }: CaptainC
   };
 
   return (
-    <div className="bg-slate-800/60 border border-slate-700/50 rounded-xl flex flex-col panel-fade" style={{ height: 420 }}>
+    <div className="flex h-[460px] flex-col overflow-hidden rounded-card border border-slate-800/90 bg-panel shadow-card panel-fade">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-700/50">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 bg-green-500/20 rounded-lg flex items-center justify-center">
-            <MessageSquare size={14} className="text-green-400" />
+      <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-emerald-500/25 bg-emerald-500/10">
+            <MessageSquare size={14} className="text-emerald-400" />
           </div>
-          <h2 className="text-sm font-semibold text-slate-200">Ask the Captain</h2>
-          <span className={`text-xs px-2 py-0.5 rounded-full border ${
-            isLLM
-              ? 'bg-purple-900/40 text-purple-300 border-purple-700/50'
-              : 'bg-slate-700/60 text-slate-400 border-slate-600/50'
-          }`}>
-            {isLLM ? <><Sparkles size={9} className="inline mr-1" />Gemini</> : <><Cpu size={9} className="inline mr-1" />Local AI</>}
-          </span>
+          <h2 className="card-title truncate">Ask the Captain</h2>
+          <span className="chip chip-slate">Match context</span>
         </div>
-        <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+        <div className="size-2 shrink-0 animate-pulse rounded-full bg-emerald-400" />
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2">
+      <div className="flex-1 space-y-2 overflow-y-auto px-3 py-3">
         {messages.map(msg => (
           <div
             key={msg.id}
@@ -121,7 +114,7 @@ export default function CaptainChat({ scenario, fielders, evaluation }: CaptainC
               }`}
             >
               {msg.role === 'captain' && (
-                <p className="text-green-400 font-semibold text-xs mb-0.5">⚡ Captain</p>
+                <p className="text-slate-300 font-semibold text-xs mb-0.5">Captain</p>
               )}
               {msg.content}
             </div>
@@ -130,7 +123,7 @@ export default function CaptainChat({ scenario, fielders, evaluation }: CaptainC
         {isLoading && (
           <div className="flex justify-start chat-bubble">
             <div className="bg-slate-700/60 border border-slate-600/40 rounded-xl px-3 py-2 text-xs">
-              <p className="text-green-400 font-semibold mb-0.5">⚡ Captain</p>
+              <p className="text-slate-300 font-semibold mb-0.5">Captain</p>
               <div className="flex gap-1">
                 {[0, 1, 2].map(i => (
                   <div
@@ -147,13 +140,13 @@ export default function CaptainChat({ scenario, fielders, evaluation }: CaptainC
       </div>
 
       {/* Suggested questions */}
-      <div className="px-3 pb-2 flex gap-1.5 overflow-x-auto">
+              <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-3 pb-2">
         {SUGGESTED_QUESTIONS.map((q, i) => (
           <button
             key={i}
             onClick={() => sendMessage(q)}
             disabled={isLoading}
-            className="flex-shrink-0 text-xs px-2.5 py-1 bg-slate-700/60 text-slate-400 hover:text-slate-200 hover:bg-slate-600/60 rounded-full border border-slate-600/40 transition-colors disabled:opacity-50"
+            className="shrink-0 rounded-full border border-slate-700/70 bg-slate-800/70 px-2.5 py-1 text-[11px] text-slate-400 transition-colors hover:bg-slate-700/70 hover:text-slate-200 disabled:opacity-50"
           >
             {q}
           </button>
@@ -170,12 +163,12 @@ export default function CaptainChat({ scenario, fielders, evaluation }: CaptainC
           onKeyDown={handleKeyDown}
           placeholder="Ask about your field…"
           disabled={isLoading}
-          className="flex-1 bg-slate-700/60 border border-slate-600/40 text-slate-200 placeholder-slate-500 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-green-500/60 disabled:opacity-60"
+          className="h-9 flex-1 rounded-lg border border-slate-700/80 bg-panel-2 px-3 text-xs text-slate-200 placeholder:text-slate-500 focus:border-emerald-500/60 focus:outline-none disabled:opacity-60"
         />
         <button
           onClick={() => sendMessage(input)}
           disabled={!input.trim() || isLoading}
-          className="w-8 h-8 flex items-center justify-center bg-green-600 hover:bg-green-500 disabled:bg-slate-600 rounded-lg transition-colors btn-primary"
+          className="btn btn-primary size-9 shrink-0"
         >
           <Send size={13} className="text-white" />
         </button>

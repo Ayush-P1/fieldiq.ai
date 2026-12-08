@@ -1,8 +1,12 @@
 """
 AI Captain — generates tactical analysis using LLM or rule-based fallback
 """
+import asyncio
 import os
 from typing import Optional
+
+MODEL = 'gemini-2.5-flash'
+LLM_TIMEOUT_SECONDS = 12.0
 
 from ..schemas.field import AnalyseFieldRequest, AICaptainResponse, ChatRequest, ChatResponse
 from ..engines.evaluation_engine import EvaluationResult
@@ -26,9 +30,12 @@ async def analyse_with_llm(
         from google import genai
         client = genai.Client()
         prompt = build_analysis_prompt(scenario, evaluation)
-        response = client.models.generate_content(
-            model='gemini-3.5-flash',
-            contents=prompt,
+        response = await asyncio.wait_for(
+            client.aio.models.generate_content(
+                model=MODEL,
+                contents=prompt,
+            ),
+            timeout=LLM_TIMEOUT_SECONDS,
         )
         text = response.text or ''
         return _parse_llm_response(text, evaluation)
@@ -55,9 +62,12 @@ async def chat_with_llm(
             for m in request.conversation_history[-6:]
         )
         prompt = build_chat_prompt(scenario, evaluation, request.message, history_text)
-        response = client.models.generate_content(
-            model='gemini-3.5-flash',
-            contents=prompt,
+        response = await asyncio.wait_for(
+            client.aio.models.generate_content(
+                model=MODEL,
+                contents=prompt,
+            ),
+            timeout=LLM_TIMEOUT_SECONDS,
         )
         return response.text
     except Exception as e:

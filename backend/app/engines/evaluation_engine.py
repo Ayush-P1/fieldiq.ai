@@ -1,11 +1,17 @@
 """
 Deterministic field evaluation engine — mirrors evaluationEngine.ts
+
+Two layers live here:
+  1. `evaluate_field`      — static shot-zone coverage of a field (unchanged).
+  2. `evaluate_over`       — captain decision quality for a simulated over,
+                             built ONLY from geometry and decisions, never
+                             from fielding luck.
 """
 import math
-from typing import List, Tuple
+from typing import Any, Dict, List
 from dataclasses import dataclass
 
-from .scenario_engine import ShotZone, CX, CY, BR, IR
+from .scenario_engine import ShotZone, CX, CY, IR
 
 MAX_EFFECTIVE_DISTANCE = 80.0  # pixels
 
@@ -131,4 +137,162 @@ def evaluate_field(
         zone_scores=zone_scores,
         recommendations=recs,
     )
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# Over-level tactical scoring (captain decision quality)
+# ══════════════════════════════════════════════════════════════════════════
+
+# Prototype weights — configurable assumptions, not real-world cricket stats.
+CAPTAIN_WEIGHTS: Dict[str, float] = {
+    'zone_coverage': 0.24,
+    'boundary_protection': 0.16,
+    'leg_side_alignment': 0.14,
+    'interception_opportunity': 0.20,
+    'expected_runs_prevented': 0.12,
+    'prediction_accuracy': 0.14,
+}
+
+# Expected runs prevented that counts as a perfect 1.0 (6 balls).
+ERP_FULL_MARKS = 18.0
+
+
+def _component(key: str, label: str, value: float, raw: str, weight: float) -> Dict[str, Any]:
+    value = max(0.0, min(1.0, value))
+    return {
+        'key': key,
+        'label': label,
+        'value': round(value, 4),
+        'weight': weight,
+        'contribution': round(value * weight * 100, 2),
+        'raw': raw,
+    }
+
+
+def evaluate_over(
+    simulation: Dict[str, Any],
+    field_evaluation: EvaluationResult,
+    validation,
+) -> Dict[str, Any]:
+    """Combine field shape, ball trajectories and decisions into a captain score.
+
+    Deliberately EXCLUDES fielding execution: a misfield never lowers the
+    captain score, and a lucky catch never raises it.
+    """
+    deliveries = simulation['over']['deliveries']
+    balls = len(deliveries) or 1
+
+    zone_scores = {zs.zone_name: zs for zs in field_evaluation.zone_scores}
+
+    # Prediction accuracy: how well the zones that the batter actually used
+    # were covered before the ball was bowled.
+    hit_coverages = []
+    for d in deliveries:
+        scored = zone_scores.get(d['shot']['zone'])
+        if scored is not None:
+            hit_coverages.append(scored.coverage)
+    prediction_accuracy = sum(hit_coverages) / len(hit_coverages) if hit_coverages else 0.0
+
+    opportunity = simulation['over']['mean_placement_quality']
+    erp_total = simulation['expected_runs_prevented_total']
+
+    components = [
+        _component(
+            'zone_coverage', 'Weighted shot-zone coverage',
+            field_evaluation.overall_score / 100.0,
+            f"{field_evaluation.overall_score}/100 weighted coverage of the nine scoring zones",
+            CAPTAIN_WEIGHTS['zone_coverage'],
+        ),
+        _component(
+            'boundary_protection', 'Boundary protection',
+            field_evaluation.boundary_protection / 100.0,
+            f"{field_evaluation.boundary_protection}/100 protection of the six boundary zones",
+            CAPTAIN_WEIGHTS['boundary_protection'],
+        ),
+        _component(
+            'leg_side_alignment', 'Leg-side alignment with batter tendency',
+            (0.7 * field_evaluation.leg_side_coverage + 0.3 * field_evaluation.off_side_coverage) / 100.0,
+            (
+                f"leg {field_evaluation.leg_side_coverage}/100 (68% of his scoring is leg side), "
+                f"off {field_evaluation.off_side_coverage}/100"
+            ),
+            CAPTAIN_WEIGHTS['leg_side_alignment'],
+        ),
+        _component(
+            'interception_opportunity', 'Interception opportunity (trajectory geometry)',
+            opportunity,
+            (
+                f"mean placement quality {opportunity * 100:.0f}% across six ball trajectories, "
+                f"{simulation['over']['exposed_balls']} ball(s) exposed"
+            ),
+            CAPTAIN_WEIGHTS['interception_opportunity'],
+        ),
+        _component(
+            'expected_runs_prevented', 'Expected runs prevented',
+            erp_total / ERP_FULL_MARKS,
+            f"{erp_total:.1f} expected runs prevented (interception probability x runs saved)",
+            CAPTAIN_WEIGHTS['expected_runs_prevented'],
+        ),
+        _component(
+            'prediction_accuracy', 'Prediction accuracy',
+            prediction_accuracy,
+            (
+                f"the zones actually attacked averaged {prediction_accuracy * 100:.0f}% pre-ball coverage"
+            ),
+            CAPTAIN_WEIGHTS['prediction_accuracy'],
+        ),
+    ]
+
+    weighted = sum(c['value'] * c['weight'] for c in components)
+    penalty = 0
+    if not validation.legal:
+        penalty = min(25, 8 * len(validation.violations) + 7)
+
+    captain_score = int(round(max(0.0, min(1.0, weighted)) * 100)) - penalty
+    captain_score = max(0, min(100, captain_score))
+
+    # Leaderboard points — one consistent formula for every captain.
+    points = int(round(
+        captain_score * 8
+        + erp_total * 6
+        + prediction_accuracy * 100 * 0.5
+        + (60 if validation.legal else 0)
+    ))
+
+    notes = []
+    if not validation.legal:
+        notes.append(
+            f"Illegal field: {len(validation.violations)} rule violation(s) — "
+            f'{penalty} captain points deducted.'
+        )
+    notes.append(
+        'Fielding execution (catches, misfields, stops) is reported separately and '
+        'never changes the captain score.'
+    )
+
+    return {
+        'captain_score': captain_score,
+        'components': components,
+        'weights': dict(CAPTAIN_WEIGHTS),
+        'expected_runs_prevented': round(erp_total, 2),
+        'prediction_accuracy': round(prediction_accuracy, 4),
+        'interception_opportunity': round(opportunity, 4),
+        'legality_penalty': penalty,
+        'legal': validation.legal,
+        'captain_points': points,
+        'exposed_zones': field_evaluation.exposed_zones,
+        'fielding_execution': simulation['over']['execution'],
+        'fielding_runs_saved': simulation['over']['execution_runs_saved'],
+        'notes': notes,
+        'explainability': [
+            {
+                'metric': c['label'],
+                'weight': c['weight'],
+                'value': c['value'],
+                'contribution': c['contribution'],
+                'basis': c['raw'],
+            }
+            for c in components
+        ],
+    }
 

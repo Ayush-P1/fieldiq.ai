@@ -22,65 +22,41 @@ export default function FieldControls({
   onAnalyse,
 }: FieldControlsProps) {
   return (
-    <div className="bg-slate-800/40 border border-slate-700/40 rounded-xl px-4 py-3 flex items-center gap-3 flex-wrap">
-      {/* Fielder count */}
-      <div className="flex items-center gap-1.5">
-        <Users size={13} className="text-green-400" />
-        <span className="text-xs font-semibold text-slate-200">
-          {fielderCount}/9
+    <div className="tile flex flex-wrap items-center gap-3 px-4 py-3">
+      {/* Fielder count + lock state */}
+      <div className="flex items-center gap-2">
+        <Users size={13} className="text-emerald-400" />
+        <span className="tabular font-mono text-xs font-bold text-slate-200">{fielderCount}/9</span>
+        <span className="text-[11px] text-slate-500">fielders</span>
+        <span className={isLocked ? 'chip chip-amber' : 'chip chip-green'}>
+          {isLocked ? 'Locked' : 'Editing'}
         </span>
-        <span className="text-xs text-slate-500">Fielders</span>
-      </div>
-
-      {/* Status pill */}
-      <div className={`px-2.5 py-1 rounded-full text-xs font-medium border ${
-        isLocked
-          ? 'bg-amber-900/30 text-amber-300 border-amber-700/40'
-          : 'bg-green-900/30 text-green-300 border-green-700/40'
-      }`}>
-        {isLocked ? '🔒 Locked' : '✏️ Editing'}
       </div>
 
       <div className="flex-1" />
 
       {/* Controls */}
-      <div className="flex items-center gap-2">
-        {/* Reset */}
-        <button
-          onClick={onReset}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-700/60 hover:bg-slate-600/60 text-slate-300 text-xs rounded-lg transition-colors"
-        >
+      <div className="flex flex-wrap items-center gap-2">
+        <button onClick={onReset} className="btn btn-ghost btn-sm">
           <RotateCcw size={12} />
           Reset
         </button>
 
-        {/* Lock / Unlock */}
         {!isLocked ? (
-          <button
-            onClick={onLock}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-600/30 hover:bg-amber-600/50 text-amber-300 text-xs rounded-lg transition-colors border border-amber-700/40"
-          >
+          <button onClick={onLock} className="btn btn-amber btn-sm">
             <Lock size={12} />
-            Lock Field
+            Lock field
           </button>
         ) : (
-          <button
-            onClick={onUnlock}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-600/30 hover:bg-slate-500/40 text-slate-300 text-xs rounded-lg transition-colors"
-          >
+          <button onClick={onUnlock} className="btn btn-ghost btn-sm">
             <Unlock size={12} />
             Unlock
           </button>
         )}
 
-        {/* Analyse */}
-        <button
-          onClick={onAnalyse}
-          disabled={isAnalysing}
-          className="flex items-center gap-1.5 px-4 py-1.5 bg-green-600 hover:bg-green-500 disabled:bg-slate-600 text-white text-xs font-semibold rounded-lg transition-all btn-primary disabled:cursor-not-allowed"
-        >
+        <button onClick={onAnalyse} disabled={isAnalysing} className="btn btn-primary btn-sm">
           <Activity size={12} className={isAnalysing ? 'ai-thinking' : ''} />
-          {isAnalysing ? 'Analysing…' : hasAnalysis ? 'Re-Analyse' : 'Analyse My Field'}
+          {isAnalysing ? 'Analysing…' : hasAnalysis ? 'Re-analyse' : 'Analyse my field'}
         </button>
       </div>
     </div>

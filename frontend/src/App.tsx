@@ -13,7 +13,9 @@ import WhatIfSimulator from './components/WhatIfSimulator';
 import CaptainChat from './components/CaptainChat';
 import QuickFielderRoster from './components/QuickFielderRoster';
 import ScenarioTacticalGuide from './components/ScenarioTacticalGuide';
-import { Target, RefreshCw, Sparkles, Brain, Trophy, Shield, Compass, Swords } from 'lucide-react';
+import T20OverMode from './components/T20OverMode';
+import { Card, CardHead, CardBody, Chip } from './components/ui';
+import { Target, RefreshCw, MessageSquare, Trophy, Compass, Swords, PlayCircle, SlidersHorizontal, Sun, Moon } from 'lucide-react';
 
 function makeFieldersFromScenario(_scenario: Scenario): Fielder[] {
   return DEFAULT_FIELDER_POSITIONS.map((f) => ({
@@ -38,7 +40,7 @@ function generateComparisonSummary(userEval: EvaluationResult, aiEval: Evaluatio
   const diff = userScore - aiScore;
 
   if (diff >= 0) {
-    return `Masterclass! Your field placement achieves ${userScore}/100, outperforming the AI benchmark (${aiScore}/100). You've covered ${
+    return `Your field placement scores ${userScore}/100, above the reference score of ${aiScore}/100. You've covered ${
       userEval.legSideCoverage > userEval.offSideCoverage ? 'the leg side' : 'the off side'
     } with disciplined precision.`;
   }
@@ -50,13 +52,16 @@ function generateComparisonSummary(userEval: EvaluationResult, aiEval: Evaluatio
   if (legDiff < offDiff) {
     focusArea = `Your leg-side coverage is ${Math.abs(legDiff)} points below optimal — the batter's highest-percentage scoring zone.`;
   } else {
-    focusArea = `Off-side boundary protection is ${Math.abs(offDiff)} points behind the AI setup. Consider repositioning toward deep cover or point.`;
+    focusArea = `Off-side boundary protection is ${Math.abs(offDiff)} points behind the optimal setup. Consider repositioning toward deep cover or point.`;
   }
 
-  return `Your field scores ${userScore}/100 vs AI's ${aiScore}/100 (gap: ${Math.abs(diff)} points). ${focusArea} The AI prioritizes ${scenario.aiField[0]?.positionName} and ${scenario.aiField[1]?.positionName}.`;
+  return `Your field scores ${userScore}/100 vs ${aiScore}/100 (gap: ${Math.abs(diff)} points). ${focusArea} The suggested field prioritizes ${scenario.aiField[0]?.positionName} and ${scenario.aiField[1]?.positionName}.`;
 }
 
 export default function App() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
+    document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
+  );
   const [scenario, setScenario] = useState<Scenario>(DEFAULT_SCENARIO);
   const [fielders, setFielders] = useState<Fielder[]>(makeFieldersFromScenario(DEFAULT_SCENARIO));
   const [currentAIFielders, setCurrentAIFielders] = useState<Fielder[]>([]);
@@ -73,6 +78,14 @@ export default function App() {
   const [isAIFieldApplied, setIsAIFieldApplied] = useState(false);
   const [activeRightTab, setActiveRightTab] = useState<'metrics' | 'battle' | 'whatif' | 'chat'>('metrics');
   const [selectedFielderId, setSelectedFielderId] = useState<string | null>(null);
+  const [mode, setMode] = useState<'over' | 'lab'>('over');
+
+  const toggleTheme = useCallback(() => {
+    const nextTheme = theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = nextTheme;
+    window.localStorage.setItem('fieldiq-theme', nextTheme);
+    setTheme(nextTheme);
+  }, [theme]);
 
   // Live evaluation — recalculates whenever fielders move
   useEffect(() => {
@@ -198,74 +211,110 @@ export default function App() {
     { id: 'metrics', label: 'Evaluation', icon: Trophy },
     { id: 'battle', label: 'Field Battle', icon: Swords },
     { id: 'whatif', label: 'What-If Lab', icon: Compass },
-    { id: 'chat', label: 'Ask Captain', icon: Brain },
+    { id: 'chat', label: 'Ask Captain', icon: MessageSquare },
   ] as const;
 
   return (
-    <div className="min-h-screen bg-[#070b14] text-slate-100 flex flex-col font-sans">
+    <div
+      className="flex min-h-screen flex-col bg-ink font-sans text-slate-100"
+      onPointerMove={(event) => {
+        const card = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('.card') : null;
+        if (!card) return;
+        const bounds = card.getBoundingClientRect();
+        card.style.setProperty('--spot-x', `${event.clientX - bounds.left}px`);
+        card.style.setProperty('--spot-y', `${event.clientY - bounds.top}px`);
+      }}
+    >
       {/* ── Top Navigation Bar ── */}
-      <header className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-[1700px] mx-auto px-5 py-3 flex items-center justify-between">
+      <header className="dashboard-header sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950/85">
+        <div className="page-shell flex items-center justify-between gap-3 py-2.5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-tr from-green-600 to-emerald-400 rounded-xl flex items-center justify-center shadow-lg shadow-green-500/25 border border-green-400/30">
-              <Target size={20} className="text-white" />
+            <div className="brand-mark" aria-hidden="true">
+              <Target size={20} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-black text-white tracking-tight uppercase">FieldIQ</h1>
-                <span className="text-[10px] bg-green-500/10 text-green-400 font-bold border border-green-500/30 px-2 py-0.5 rounded-full">
-                  AI Tactical Simulator
-                </span>
+                <h1 className="text-lg font-semibold text-slate-100 tracking-tight">FIELDIQ</h1>
               </div>
-              <p className="text-xs text-slate-400 font-medium hidden sm:block">
-                Think Like a Captain. Set the Perfect Field.
-              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            {/* Live score pill */}
-            {evaluation && (
-              <div className="flex items-center gap-2.5 px-3.5 py-1.5 bg-slate-900/90 border border-slate-700/80 rounded-full shadow-inner">
-                <div className="w-2.5 h-2.5 rounded-full bg-green-400 animate-pulse" />
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="theme-toggle"
+              aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+              title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+            >
+              {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
+              <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
+            </button>
+
+            {/* Mode switch */}
+            <div className="mode-switch">
+              <button
+                onClick={() => setMode('over')}
+                className={`mode-switch-button ${mode === 'over' ? 'is-active' : ''}`}
+              >
+                <PlayCircle size={12} /> T20 Over
+              </button>
+              <button
+                onClick={() => setMode('lab')}
+                className={`mode-switch-button ${mode === 'lab' ? 'is-active' : ''}`}
+              >
+                <SlidersHorizontal size={12} /> Field Lab
+              </button>
+            </div>
+
+            {/* Live score pill (Field Lab only) */}
+            {mode === 'lab' && evaluation && (
+              <div className="flex items-center gap-2.5 border-l border-slate-700 px-3.5 py-1.5">
+                <div className="w-2.5 h-2.5 rounded-full bg-slate-400" />
                 <span className="text-xs text-slate-400 font-medium">Live Tactical Score</span>
-                <span className={`text-base font-black font-mono ${
-                  evaluation.overallScore >= 75 ? 'text-green-400' : evaluation.overallScore >= 50 ? 'text-yellow-400' : 'text-red-400'
-                }`}>
+                <span className="text-base font-black font-mono text-slate-100">
                   {evaluation.overallScore}
                 </span>
                 <span className="text-xs text-slate-500">/100</span>
               </div>
             )}
 
-            <button
-              onClick={handleReset}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl border border-slate-700/60 transition-all hover:text-white"
-            >
-              <RefreshCw size={13} />
-              Reset Field
-            </button>
+            {mode === 'lab' && (
+              <button
+                onClick={handleReset}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl border border-slate-700/60 transition-colors hover:text-slate-900"
+              >
+                <RefreshCw size={13} />
+                Reset Field
+              </button>
+            )}
           </div>
         </div>
       </header>
 
+      {mode === 'over' ? (
+        <main className="flex-1">
+          <T20OverMode />
+        </main>
+      ) : (
+      <>
       {/* ── Subheader Banner: Instructions ── */}
-      <div className="border-b border-slate-800/40 bg-gradient-to-r from-emerald-950/20 via-slate-900/40 to-blue-950/20 px-5 py-2">
-        <div className="max-w-[1700px] mx-auto flex items-center justify-between text-xs text-slate-300 flex-wrap gap-2">
+      <div className="dashboard-context border-b border-slate-800/50 bg-slate-950/40">
+        <div className="page-shell flex flex-wrap items-center justify-between gap-2 py-2 text-[11px] text-slate-300">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span><strong>Tactical Mission:</strong> Adjust the 9 fielders on the pitch to counter batter tendencies, then submit for AI critique.</span>
+            <span className="text-slate-500"><strong>Field setup</strong></span>
+            <span>Adjust the nine fielders to counter batter tendencies, then review the analysis.</span>
           </div>
           <span className="text-slate-500 text-[11px]">All bowler speeds, shot distributions & match contexts are simulated.</span>
         </div>
       </div>
 
-      {/* ── Main Application Dashboard 3-Column Layout ── */}
-      <main className="max-w-[1700px] mx-auto px-5 py-5 flex-1 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      {/* ── Main dashboard: 12-col grid at desktop, 6-col at tablet ── */}
+      <main className="dashboard-main page-shell flex-1 py-4">
+        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-6 xl:grid-cols-12">
 
-          {/* ════ LEFT COLUMN (3.5 cols): Scenario & Tactical Guide ════ */}
-          <div className="lg:col-span-4 xl:col-span-3.5 space-y-4">
+          {/* ════ LEFT COLUMN — 3/12: scenario + brief ════ */}
+          <div className="flex min-w-0 flex-col gap-4 md:col-span-2 xl:col-span-3">
             <MatchScenarioPanel
               scenario={scenario}
               scenarios={SCENARIOS}
@@ -278,8 +327,8 @@ export default function App() {
             />
           </div>
 
-          {/* ════ CENTER COLUMN (5 cols): Cricket Ground & Fielder Roster ════ */}
-          <div className="lg:col-span-8 xl:col-span-5 space-y-4">
+          {/* ════ CENTER COLUMN — 6/12: ground + roster ════ */}
+          <div className="flex min-w-0 flex-col gap-4 md:col-span-4 xl:col-span-6">
             <FieldControls
               fielderCount={fielders.length}
               isLocked={isLocked}
@@ -292,17 +341,14 @@ export default function App() {
             />
 
             {/* Stadium Visual Box */}
-            <div className="bg-slate-900/90 border border-slate-800/90 rounded-2xl p-4 shadow-2xl backdrop-blur-sm">
-              <div className="flex items-center justify-between mb-3 px-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Interactive Stadium Canvas
-                </span>
-                <span className="text-[11px] text-emerald-400/90 bg-emerald-950/40 border border-emerald-800/50 px-2 py-0.5 rounded-full font-medium">
-                  {scenario.format} Regulations
-                </span>
-              </div>
-
-              <CricketGround
+            <Card>
+              <CardHead
+                title="Interactive Stadium Canvas"
+                sub="Drag the nine fielders to set your field"
+                action={<Chip tone="green">{scenario.format} regulations</Chip>}
+              />
+              <CardBody>
+                <CricketGround
                 fielders={fielders}
                 onFieldersChange={setFielders}
                 aiFielders={currentAIFielders}
@@ -314,7 +360,8 @@ export default function App() {
                 selectedId={selectedFielderId}
                 onSelectFielder={setSelectedFielderId}
               />
-            </div>
+              </CardBody>
+            </Card>
 
             {/* Fielder Roster below ground */}
             <QuickFielderRoster
@@ -325,10 +372,10 @@ export default function App() {
             />
           </div>
 
-          {/* ════ RIGHT COLUMN (3.5 cols): Interactive Hub & AI Analysis ════ */}
-          <div className="lg:col-span-12 xl:col-span-3.5 space-y-4">
+          {/* ════ RIGHT COLUMN — 3/12: evaluation hub ════ */}
+          <div className="flex min-w-0 flex-col gap-4 md:col-span-6 xl:col-span-3">
             {/* Tab navigation for Right Column */}
-            <div className="grid grid-cols-4 gap-1 bg-slate-900/90 border border-slate-800 p-1 rounded-xl">
+            <div className="seg grid-cols-4">
               {TABS.map(tab => {
                 const Icon = tab.icon;
                 const isActive = activeRightTab === tab.id;
@@ -336,14 +383,11 @@ export default function App() {
                   <button
                     key={tab.id}
                     onClick={() => setActiveRightTab(tab.id)}
-                    className={`flex flex-col items-center justify-center py-2 px-1 rounded-lg text-xs font-semibold transition-all ${
-                      isActive
-                        ? 'bg-green-600 text-white shadow-md shadow-green-950/40'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                    }`}
+                    data-active={isActive}
+                    className="seg-item"
                   >
-                    <Icon size={14} className="mb-1" />
-                    <span className="text-[10px] leading-none">{tab.label}</span>
+                    <Icon size={14} />
+                    <span className="leading-none">{tab.label}</span>
                   </button>
                 );
               })}
@@ -359,7 +403,7 @@ export default function App() {
               />
             )}
 
-            {/* TAB CONTENT: Field Battle (You vs AI) */}
+            {/* TAB CONTENT: Field Battle */}
             {activeRightTab === 'battle' && evaluation && (
               aiEvaluation ? (
                 <FieldComparison
@@ -372,14 +416,14 @@ export default function App() {
                   <div className="w-12 h-12 bg-amber-500/10 border border-amber-500/30 rounded-2xl flex items-center justify-center mx-auto text-amber-400">
                     <Swords size={24} />
                   </div>
-                  <h3 className="text-sm font-bold text-slate-100">AI Benchmark Awaiting Comparison</h3>
+                  <h3 className="text-sm font-bold text-slate-100">Optimal setup available for comparison</h3>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    Click "Analyse My Field" or "Show AI's Field" to initiate the head-to-head tactical comparison with the AI Captain's optimized setup.
+                    Run a field analysis or display the optimal setup to compare placements.
                   </p>
                   <button
                     onClick={handleAnalyse}
                     disabled={isAnalysing}
-                    className="w-full py-2 px-3 rounded-xl bg-green-600 hover:bg-green-500 text-white text-xs font-bold transition-all shadow-lg shadow-green-950/40"
+                    className="btn btn-primary btn-block"
                   >
                     Run Comparison Now
                   </button>
@@ -435,9 +479,14 @@ export default function App() {
       </main>
 
       {/* ── Footer ── */}
-      <footer className="border-t border-slate-900 bg-slate-950/60 py-4 px-5 text-center text-[11px] text-slate-500">
-        FieldIQ Interactive AI Captain Simulator • All batter tendencies, bowler profiles, and shot distributions are simulated for game design purposes.
+      <footer className="dashboard-footer border-t border-slate-900 bg-slate-950/60 py-4">
+        <div className="page-shell text-center text-[11px]">
+          FieldIQ cricket fielding analytics • All batter tendencies, bowler profiles, and shot
+          distributions are simulated for game design purposes.
+        </div>
       </footer>
+      </>
+      )}
     </div>
   );
 }

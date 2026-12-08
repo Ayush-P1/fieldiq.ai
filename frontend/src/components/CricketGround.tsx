@@ -2,7 +2,6 @@ import React, { useRef, useState, useCallback, useEffect } from 'react';
 import type { Fielder, Scenario, EvaluationResult } from '../types/field';
 import { clampToBoundary, isTooClose, getPositionName } from '../utils/evaluationEngine';
 import { SVG_CX, SVG_CY, SVG_BOUNDARY_R, SVG_INNER_R, BOWLER_POSITION, KEEPER_POSITION } from '../data/scenarios';
-import { Eye, Shield, Sparkles } from 'lucide-react';
 
 interface CricketGroundProps {
   fielders: Fielder[];
@@ -15,6 +14,12 @@ interface CricketGroundProps {
   isLocked: boolean;
   selectedId?: string | null;
   onSelectFielder?: (id: string | null) => void;
+  /** Live over simulation overlays (all optional — the Field Lab omits them). */
+  ball?: { x: number; y: number; h: number } | null;
+  ballTrail?: { x: number; y: number }[];
+  fielderMoves?: Record<string, { x: number; y: number }>;
+  interceptMarker?: { x: number; y: number; probability: number } | null;
+  showBatters?: boolean;
 }
 
 const VIEWBOX_SIZE = 500;
@@ -32,6 +37,11 @@ export default function CricketGround({
   isLocked,
   selectedId: controlledSelectedId,
   onSelectFielder,
+  ball = null,
+  ballTrail = [],
+  fielderMoves = {},
+  interceptMarker = null,
+  showBatters = false,
 }: CricketGroundProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -148,9 +158,8 @@ export default function CricketGround({
           if (!zone) return null;
           const r = 36 + zone.probability * 85;
           const cov = zs.coverage;
-          const red = Math.round((1 - cov) * 230);
-          const green = Math.round(cov * 190);
-          const color = `rgb(${red},${green},45)`;
+          const shade = Math.round(46 + cov * 150);
+          const color = `rgb(${shade},${shade},${shade})`;
           return (
             <circle
               key={i}
@@ -158,8 +167,7 @@ export default function CricketGround({
               cy={zone.y}
               r={r}
               fill={color}
-              opacity={0.48 + zone.probability * 0.45}
-              style={{ filter: 'blur(16px)' }}
+              opacity={0.2 + zone.probability * 0.25}
             />
           );
         })}
@@ -175,14 +183,14 @@ export default function CricketGround({
           cx={zone.x}
           cy={zone.y}
           r={5 + zone.probability * 22}
-          fill={zone.isBoundary ? '#f59e0b' : '#38bdf8'}
+          fill="rgba(250,250,250,0.7)"
           opacity={0.18}
         />
         <circle
           cx={zone.x}
           cy={zone.y}
           r={2}
-          fill={zone.isBoundary ? '#f59e0b' : '#38bdf8'}
+          fill="var(--field-marker)"
           opacity={0.6}
         />
       </g>
@@ -197,70 +205,103 @@ export default function CricketGround({
   return (
     <div className="relative w-full flex flex-col items-center">
       {/* Stadium outer glow container */}
-      <div className="relative w-full max-w-[500px] aspect-square rounded-full p-2 bg-gradient-to-b from-slate-900/90 to-emerald-950/20 shadow-2xl border border-slate-800/80">
+      <div className="ground-frame relative aspect-square w-full max-w-[680px] rounded-full border p-2">
         <svg
+          aria-label="Interactive cricket ground with draggable fielders"
           ref={svgRef}
           viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}
           className={`w-full h-full cricket-ground select-none ${draggingId ? 'cursor-grabbing' : ''}`}
           style={{ touchAction: 'none' }}
           onClick={() => handleSelect(null)}
         >
-          <defs>
-            {/* Ground lush grass radial gradient */}
-            <radialGradient id="groundGrad" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#1e5434" />
-              <stop offset="45%" stopColor="#17502e" />
-              <stop offset="75%" stopColor="#144226" />
-              <stop offset="100%" stopColor="#0c2d19" />
-            </radialGradient>
-            
-            {/* Outfield mow stripes pattern */}
-            <linearGradient id="pitchGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#dfcbaf" />
-              <stop offset="50%" stopColor="#d3be9e" />
-              <stop offset="100%" stopColor="#c5ad8a" />
-            </linearGradient>
-
-            <filter id="fielderGlow" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="3" result="coloredBlur" />
-              <feMerge>
-                <feMergeNode in="coloredBlur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-
-            <filter id="aiGlow" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="3" result="coloredBlur" />
-              <feMerge>
-                <feMergeNode in="coloredBlur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-
-            <filter id="groundShadow">
-              <feDropShadow dx="0" dy="6" stdDeviation="10" floodColor="#000000" floodOpacity="0.6" />
-            </filter>
-          </defs>
-
-          {/* ── Outer drop shadow ellipse ── */}
-          <ellipse cx={cx} cy={cy} rx={br + 4} ry={br + 4} fill="rgba(0,0,0,0.5)" filter="url(#groundShadow)" />
-
           {/* ── Ground base circle ── */}
-          <ellipse cx={cx} cy={cy} rx={br} ry={br} fill="url(#groundGrad)" />
+          <ellipse cx={cx} cy={cy} rx={br} ry={br} fill="var(--field-outfield)" />
 
-          {/* ── Professional lawn mower rings ── */}
-          {[0, 1, 2, 3, 4, 5].map(i => (
-            <ellipse
-              key={i}
-              cx={cx}
-              cy={cy}
-              rx={br - i * 35}
-              ry={br - i * 35}
-              fill="none"
-              stroke="rgba(0,0,0,0.07)"
-              strokeWidth={17}
-            />
-          ))}
+          {/* 30-yard circle */}
+          <ellipse cx={cx} cy={cy} rx={ir} ry={ir} fill="var(--field-inner)" />
+
+          {/* ── Cricket fielding sector guides & labels (mirrored by batter hand) ── */}
+          {(() => {
+            const isLeft = scenario.batterHand === 'left';
+            const mx = (x: number) => (isLeft ? 2 * cx - x : x);
+            const sectors: { label: string; x: number; y: number }[] = [
+              { label: 'LONG-ON', x: 205, y: 58 },
+              { label: 'LONG-OFF', x: 295, y: 58 },
+              { label: 'DEEP MID-WICKET', x: 96, y: 118 },
+              { label: 'DEEP COVER', x: 404, y: 118 },
+              { label: 'DEEP SQUARE LEG', x: 56, y: 238 },
+              { label: 'DEEP POINT', x: 444, y: 238 },
+              { label: 'FINE LEG', x: 112, y: 392 },
+              { label: 'THIRD MAN', x: 388, y: 392 },
+              { label: 'MID-ON', x: 215, y: 168 },
+              { label: 'MID-OFF', x: 285, y: 168 },
+              { label: 'MID-WICKET', x: 168, y: 212 },
+              { label: 'COVER', x: 332, y: 212 },
+              { label: 'SQUARE LEG', x: 160, y: 256 },
+              { label: 'POINT', x: 340, y: 256 },
+              { label: 'SLIP', x: 286, y: 316 },
+            ];
+            return (
+              <g pointerEvents="none" opacity={0.42}>
+                {/* Subtle popping crease / behind-square line */}
+                <line
+                  x1={cx - br + 12}
+                  y1={cy + 5}
+                  x2={cx + br - 12}
+                  y2={cy + 5}
+                  stroke="rgba(250,250,250,0.22)"
+                  strokeWidth={0.75}
+                  strokeDasharray="2 4"
+                />
+                {/* Vertical pitch axis */}
+                <line
+                  x1={cx}
+                  y1={cy - br + 12}
+                  x2={cx}
+                  y2={cy + br - 12}
+                  stroke="rgba(250,250,250,0.16)"
+                  strokeWidth={0.75}
+                  strokeDasharray="2 5"
+                />
+                <text
+                  x={mx(115)}
+                  y={cy - 170}
+                  textAnchor="middle"
+                  fontSize={7.5}
+                  fontWeight={700}
+                  letterSpacing="1.6"
+                  fill="rgba(250,250,250,0.45)"
+                >
+                  LEG SIDE
+                </text>
+                <text
+                  x={mx(385)}
+                  y={cy - 170}
+                  textAnchor="middle"
+                  fontSize={7.5}
+                  fontWeight={700}
+                  letterSpacing="1.6"
+                  fill="rgba(250,250,250,0.45)"
+                >
+                  OFF SIDE
+                </text>
+                {sectors.map((s) => (
+                  <text
+                    key={s.label}
+                    x={mx(s.x)}
+                    y={s.y}
+                    textAnchor="middle"
+                    fontSize={6.2}
+                    fontWeight={600}
+                    letterSpacing="0.7"
+                    fill="rgba(250,250,250,0.72)"
+                  >
+                    {s.label}
+                  </text>
+                ))}
+              </g>
+            );
+          })()}
 
           {/* ── Heatmap overlay (under players) ── */}
           {renderHeatmap()}
@@ -268,26 +309,15 @@ export default function CricketGround({
           {/* ── Shot zone visual hints ── */}
           {!showHeatmap && renderShotZones()}
 
-          {/* ── Boundary rope with 3D ring effect ── */}
+          {/* Boundary */}
           <ellipse
             cx={cx}
             cy={cy}
             rx={br}
             ry={br}
             fill="none"
-            stroke="#ffffff"
-            strokeWidth={3}
-            strokeDasharray="10 5"
-            opacity={0.8}
-          />
-          <ellipse
-            cx={cx}
-            cy={cy}
-            rx={br - 3}
-            ry={br - 3}
-            fill="none"
-            stroke="rgba(255,255,255,0.15)"
-            strokeWidth={1}
+            stroke="rgba(250,250,250,0.7)"
+            strokeWidth={1.5}
           />
 
           {/* ── Inner fielding circle (30-yard marker) ── */}
@@ -297,17 +327,17 @@ export default function CricketGround({
             rx={ir}
             ry={ir}
             fill="none"
-            stroke="#ffffff"
-            strokeWidth={1.8}
-            strokeDasharray="6 6"
-            opacity={0.55}
+            stroke="var(--field-boundary)"
+            strokeWidth={1}
+            strokeDasharray="3 4"
+            opacity={0.8}
           />
           <text
             x={cx}
             y={cy - ir + 14}
             textAnchor="middle"
             fontSize={7}
-            fill="rgba(255,255,255,0.35)"
+            fill="rgba(250,250,250,0.56)"
             letterSpacing="1.2"
             fontWeight="bold"
           >
@@ -321,9 +351,9 @@ export default function CricketGround({
             width={PITCH_W}
             height={PITCH_H}
             rx={2}
-            fill="url(#pitchGrad)"
-            stroke="rgba(0,0,0,0.2)"
-            strokeWidth={0.5}
+            fill="var(--field-pitch)"
+            stroke="rgba(9,9,11,0.35)"
+            strokeWidth={0.75}
           />
 
           {/* Batting Crease */}
@@ -332,7 +362,7 @@ export default function CricketGround({
             y1={cy + PITCH_H / 2 - 12}
             x2={cx + 16}
             y2={cy + PITCH_H / 2 - 12}
-            stroke="#ffffff"
+            stroke="var(--field-marker)"
             strokeWidth={1.4}
             opacity={0.95}
           />
@@ -342,7 +372,7 @@ export default function CricketGround({
             y1={cy - PITCH_H / 2 + 12}
             x2={cx + 16}
             y2={cy - PITCH_H / 2 + 12}
-            stroke="#ffffff"
+            stroke="var(--field-marker)"
             strokeWidth={1.4}
             opacity={0.95}
           />
@@ -355,7 +385,7 @@ export default function CricketGround({
               y1={cy + PITCH_H / 2 - 12}
               x2={cx + offset}
               y2={cy + PITCH_H / 2 - 2}
-              stroke="#ffffff"
+              stroke="var(--field-marker)"
               strokeWidth={1.8}
             />
           ))}
@@ -368,15 +398,15 @@ export default function CricketGround({
               y1={cy - PITCH_H / 2 + 2}
               x2={cx + offset}
               y2={cy - PITCH_H / 2 + 12}
-              stroke="#ffffff"
+              stroke="var(--field-marker)"
               strokeWidth={1.8}
             />
           ))}
 
           {/* ── Pitch Position Labels ── */}
           {[
-            { label: 'FINE LEG', x: cx - 18, y: cy + br - 12, anchor: 'end' },
-            { label: 'THIRD MAN', x: cx + 18, y: cy + br - 12, anchor: 'start' },
+            { label: 'FINE LEG', x: cx - 22, y: cy + br - 25, anchor: 'end' },
+            { label: 'THIRD MAN', x: cx + 22, y: cy + br - 25, anchor: 'start' },
             { label: 'LONG-ON', x: cx - 75, y: cy + br + 2, anchor: 'middle' },
             { label: 'LONG-OFF', x: cx + 75, y: cy + br + 2, anchor: 'middle' },
             { label: 'MID-WICKET', x: cx - br + 12, y: cy + 18, anchor: 'start' },
@@ -389,98 +419,174 @@ export default function CricketGround({
               x={x}
               y={y}
               textAnchor={anchor as 'start' | 'end' | 'middle'}
-              fontSize={8}
-              fill="rgba(255,255,255,0.4)"
+              fontSize={7}
+              fill="rgba(250,250,250,0.58)"
               fontFamily="sans-serif"
               fontWeight="700"
-              letterSpacing="0.8"
+              letterSpacing="0.65"
             >
               {label}
             </text>
           ))}
 
           {/* ── Leg / Off side identifiers ── */}
-          <g opacity={0.75}>
-            <rect x={cx - ir - 38} y={cy - 12} width={34} height={18} rx={6} fill="rgba(22,101,52,0.4)" stroke="rgba(34,197,94,0.4)" strokeWidth={0.8} />
-            <text x={cx - ir - 21} y={cy} textAnchor="middle" fontSize={8.5} fill="#4ade80" fontWeight="800">
+          <g opacity={0.9}>
+            <text x={cx - ir - 21} y={cy + 3} textAnchor="middle" fontSize={8} fill="rgba(250,250,250,0.65)" fontWeight="700" letterSpacing="1">
               {scenario.batterHand === 'left' ? 'OFF' : 'LEG'}
             </text>
-            
-            <rect x={cx + ir + 4} y={cy - 12} width={34} height={18} rx={6} fill="rgba(30,58,138,0.4)" stroke="rgba(59,130,246,0.4)" strokeWidth={0.8} />
-            <text x={cx + ir + 21} y={cy} textAnchor="middle" fontSize={8.5} fill="#60a5fa" fontWeight="800">
+            <text x={cx + ir + 21} y={cy + 3} textAnchor="middle" fontSize={8} fill="rgba(250,250,250,0.65)" fontWeight="700" letterSpacing="1">
               {scenario.batterHand === 'left' ? 'LEG' : 'OFF'}
             </text>
           </g>
 
           {/* ── Fixed Bowler Marker ── */}
           <g>
-            <circle cx={BOWLER_POSITION.x} cy={BOWLER_POSITION.y} r={11} fill="#6d28d9" stroke="#c4b5fd" strokeWidth={1.6} />
-            <text x={BOWLER_POSITION.x} y={BOWLER_POSITION.y + 4} textAnchor="middle" fontSize={9} fill="white" fontWeight="900">B</text>
-            <rect x={BOWLER_POSITION.x - 22} y={BOWLER_POSITION.y - 23} width={44} height={12} rx={3} fill="rgba(15,23,42,0.85)" />
-            <text x={BOWLER_POSITION.x} y={BOWLER_POSITION.y - 14} textAnchor="middle" fontSize={7} fill="#ddd6fe" fontWeight="700">BOWLER</text>
+            <circle cx={BOWLER_POSITION.x} cy={BOWLER_POSITION.y} r={10} fill="var(--field-ink)" stroke="var(--field-marker)" strokeWidth={1.5} />
+            <text x={BOWLER_POSITION.x} y={BOWLER_POSITION.y + 3.5} textAnchor="middle" fontSize={8} fill="var(--field-marker)" fontWeight="700">B</text>
+            <text x={BOWLER_POSITION.x} y={BOWLER_POSITION.y - 15} textAnchor="middle" fontSize={7} fill="rgba(250,250,250,0.72)" fontWeight="600" letterSpacing="0.7">BOWLER</text>
           </g>
 
           {/* ── Fixed Wicketkeeper Marker ── */}
           <g>
-            <circle cx={KEEPER_POSITION.x} cy={KEEPER_POSITION.y} r={11} fill="#d97706" stroke="#fde68a" strokeWidth={1.6} />
-            <text x={KEEPER_POSITION.x} y={KEEPER_POSITION.y + 4} textAnchor="middle" fontSize={9} fill="white" fontWeight="900">K</text>
-            <rect x={KEEPER_POSITION.x - 22} y={KEEPER_POSITION.y + 16} width={44} height={12} rx={3} fill="rgba(15,23,42,0.85)" />
-            <text x={KEEPER_POSITION.x} y={KEEPER_POSITION.y + 25} textAnchor="middle" fontSize={7} fill="#fef3c7" fontWeight="700">KEEPER</text>
+            <circle cx={KEEPER_POSITION.x - 19} cy={KEEPER_POSITION.y + 9} r={9} fill="var(--field-ink)" stroke="var(--field-marker)" strokeWidth={1.5} />
+            <text x={KEEPER_POSITION.x - 19} y={KEEPER_POSITION.y + 12} textAnchor="middle" fontSize={8} fill="var(--field-marker)" fontWeight="700">K</text>
           </g>
 
           {/* ── Ghost AI Recommended Fielders ── */}
-          {showAIField && aiFielders && aiFielders.map(af => (
-            <g key={`ai-${af.id}`} filter="url(#aiGlow)">
+          {showAIField && aiFielders && aiFielders.map((af, index) => (
+            <g key={`ai-${af.id}`}>
               <circle
                 cx={af.x}
                 cy={af.y}
                 r={14}
-                fill="rgba(251,191,36,0.18)"
-                stroke="#fbbf24"
-                strokeWidth={2}
-                strokeDasharray="4 3"
+                fill="none"
+                stroke="rgba(250,250,250,0.72)"
+                strokeWidth={1.25}
+                strokeDasharray="3 3"
               />
-              <text x={af.x} y={af.y + 4} textAnchor="middle" fontSize={8} fill="#fef08a" fontWeight="900">
-                AI
+              <text x={af.x} y={af.y + 3} textAnchor="middle" fontSize={7} fill="var(--field-marker)" fontWeight="700">
+                {index + 1}
               </text>
             </g>
           ))}
+
+          {/* ── Batting side markers (striker / non-striker) ── */}
+          {showBatters && (
+            <g>
+              <circle cx={cx + 18} cy={cy + 30} r={5.5} fill="var(--field-marker)" stroke="var(--field-ink)" strokeWidth={1.4} />
+              <text x={cx + 18} y={cy + 32} textAnchor="middle" fontSize={5.5} fill="var(--field-ink)" fontWeight="900">
+                S
+              </text>
+              <circle cx={cx - 14} cy={cy - 26} r={5} fill="var(--field-pitch)" stroke="var(--field-ink)" strokeWidth={1.2} opacity={0.9} />
+            </g>
+          )}
+
+          {/* ── Ball trajectory trail ── */}
+          {ballTrail.length > 1 && (
+            <polyline
+              points={ballTrail.map(p => `${p.x},${p.y}`).join(' ')}
+              fill="none"
+              stroke="rgba(250,250,250,0.8)"
+              strokeWidth={1.6}
+              strokeDasharray="3 3"
+              opacity={0.75}
+              strokeLinecap="round"
+            />
+          )}
+
+          {/* ── Interception marker ── */}
+          {interceptMarker && (
+            <g>
+              <circle
+                cx={interceptMarker.x}
+                cy={interceptMarker.y}
+                r={9 + (1 - interceptMarker.probability) * 12}
+                fill="none"
+                stroke={interceptMarker.probability > 0.55 ? 'var(--field-marker)' : 'var(--field-muted)'}
+                strokeWidth={1.6}
+                strokeDasharray="2 2"
+                opacity={0.85}
+              />
+              <g>
+                <line
+                  x1={interceptMarker.x - 4}
+                  y1={interceptMarker.y}
+                  x2={interceptMarker.x + 4}
+                  y2={interceptMarker.y}
+                  stroke="var(--field-marker)"
+                  strokeWidth={0.9}
+                />
+                <line
+                  x1={interceptMarker.x}
+                  y1={interceptMarker.y - 4}
+                  x2={interceptMarker.x}
+                  y2={interceptMarker.y + 4}
+                  stroke="var(--field-marker)"
+                  strokeWidth={0.9}
+                />
+              </g>
+            </g>
+          )}
+
+          {/* ── Ball in flight ── */}
+          {ball && (
+            <g>
+              <ellipse
+                cx={ball.x + 1}
+                cy={ball.y + 3}
+                rx={3.4}
+                ry={1.6}
+                fill="rgba(0,0,0,0.45)"
+              />
+              <circle
+                cx={ball.x}
+                cy={ball.y - ball.h * 3}
+                r={4.6 - ball.h * 1.8}
+                fill="var(--field-marker)"
+                stroke="var(--field-ink)"
+                strokeWidth={1}
+              />
+            </g>
+          )}
 
           {/* ── 9 User Draggable Fielders ── */}
           {fielders.map(fielder => {
             const isDragging = draggingId === fielder.id;
             const isSelected = activeSelectedId === fielder.id;
+            const move = fielderMoves[fielder.id];
+            const px = move ? move.x : fielder.x;
+            const py = move ? move.y : fielder.y;
             return (
               <g
                 key={fielder.id}
                 style={{ cursor: isLocked ? 'default' : 'grab' }}
                 onMouseDown={e => handleMouseDown(e, fielder.id)}
                 onTouchStart={e => handleTouchStart(e, fielder.id)}
-                filter={isDragging ? 'url(#fielderGlow)' : undefined}
               >
+                <title>{fielder.name}</title>
+                {/* Oversized invisible hit area so fielders are easy to grab on touch screens */}
+                <circle cx={px} cy={py} r={26} fill="transparent" style={{ pointerEvents: 'all' }} />
                 {/* Selection ring pulsing */}
-                {isSelected && (
-                  <circle cx={fielder.x} cy={fielder.y} r={18} fill="none" stroke="#4ade80" strokeWidth={2.2} strokeDasharray="3 2" />
-                )}
-                {/* Shadow */}
-                <circle cx={fielder.x + 1} cy={fielder.y + 2.5} r={12} fill="rgba(0,0,0,0.5)" />
-                {/* Main Body Circle */}
+                {isSelected && <circle cx={px} cy={py} r={17} fill="none" stroke="rgba(250,250,250,0.7)" strokeWidth={1.5} />}
+                {/* Numbered field marker */}
                 <circle
-                  cx={fielder.x}
-                  cy={fielder.y}
-                  r={12.5}
-                  fill={isDragging ? '#15803d' : isSelected ? '#16a34a' : '#15803d'}
-                  stroke={isDragging ? '#86efac' : isSelected ? '#4ade80' : '#22c55e'}
-                  strokeWidth={2}
+                  cx={px}
+                  cy={py}
+                  r={11.5}
+                  fill="var(--field-marker)"
+                  stroke="var(--field-ink)"
+                  strokeWidth={isDragging ? 2 : 1}
                 />
                 {/* Number */}
                 <text
-                  x={fielder.x}
-                  y={fielder.y + 4}
+                  x={px}
+                  y={py + 3.5}
                   textAnchor="middle"
-                  fontSize={9.5}
-                  fill="white"
+                  fontSize={9}
+                  fill="var(--field-ink)"
                   fontWeight="900"
+                  fontFamily="var(--font-mono)"
+                  style={{ fontVariantNumeric: 'tabular-nums' }}
                 >
                   {fielder.id.replace('f', '')}
                 </text>
@@ -489,38 +595,27 @@ export default function CricketGround({
                 {(isSelected || isDragging) ? (
                   <g>
                     <rect
-                      x={fielder.x - 32}
-                      y={fielder.y - 31}
+                      x={px - 32}
+                      y={py - 31}
                       width={64}
                       height={15}
                       rx={4}
-                      fill="rgba(15,23,42,0.92)"
-                      stroke="#22c55e"
+                      fill="var(--mono-panel)"
+                      stroke="var(--field-marker)"
                       strokeWidth={1}
                     />
                     <text
-                      x={fielder.x}
-                      y={fielder.y - 20}
+                      x={px}
+                      y={py - 20}
                       textAnchor="middle"
                       fontSize={7.5}
-                      fill="#86efac"
+                      fill="var(--field-marker)"
                       fontWeight="bold"
                     >
                       {fielder.name}
                     </text>
                   </g>
-                ) : (
-                  <text
-                    x={fielder.x}
-                    y={fielder.y + 21}
-                    textAnchor="middle"
-                    fontSize={6}
-                    fill="rgba(187,247,208,0.85)"
-                    fontWeight="600"
-                  >
-                    {fielder.name.length > 10 ? fielder.name.substring(0, 9) + '…' : fielder.name}
-                  </text>
-                )}
+                ) : null}
               </g>
             );
           })}
@@ -528,9 +623,8 @@ export default function CricketGround({
           {/* ── Lock state badge on canvas ── */}
           {isLocked && (
             <g>
-              <rect x={cx - 45} y={cy - br - 18} width={90} height={18} rx={6} fill="rgba(15,23,42,0.9)" stroke="#f59e0b" strokeWidth={1} />
-              <text x={cx} y={cy - br - 6} textAnchor="middle" fontSize={8.5} fill="#fbbf24" fontWeight="bold">
-                🔒 FIELD LOCKED
+              <text x={cx} y={cy - br - 8} textAnchor="middle" fontSize={8} fill="var(--field-marker)" fontWeight="600" letterSpacing="0.8">
+                FIELD LOCKED
               </text>
             </g>
           )}
@@ -538,29 +632,29 @@ export default function CricketGround({
       </div>
 
       {/* Legend below the ground */}
-      <div className="flex items-center gap-3.5 justify-center mt-3 text-xs flex-wrap bg-slate-900/60 px-4 py-2 rounded-xl border border-slate-800">
+      <div className="ground-legend mt-3 flex items-center justify-center gap-4 text-xs flex-wrap px-1 py-2">
         <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-full bg-green-600 border border-green-400"></div>
+          <div className="w-3 h-3 rounded-full border" style={{ backgroundColor: 'var(--field-marker)', borderColor: 'var(--field-ink)' }}></div>
           <span className="text-slate-300 font-medium text-[11px]">Fielders (1-9)</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-full bg-purple-700 border border-purple-400"></div>
+          <div className="w-3 h-3 rounded-full border" style={{ backgroundColor: 'var(--field-ink)', borderColor: 'var(--field-marker)' }}></div>
           <span className="text-slate-300 font-medium text-[11px]">Bowler</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-full bg-amber-600 border border-amber-400"></div>
+          <div className="w-3 h-3 rounded-full border" style={{ backgroundColor: 'var(--field-ink)', borderColor: 'var(--field-marker)' }}></div>
           <span className="text-slate-300 font-medium text-[11px]">Keeper</span>
         </div>
         {showAIField && (
           <div className="flex items-center gap-1.5">
-            <div className="w-3 h-3 rounded-full border-2 border-yellow-400 border-dashed"></div>
-            <span className="text-yellow-400 font-medium text-[11px]">AI Target</span>
+            <div className="w-3 h-3 rounded-full border border-slate-300 border-dashed"></div>
+            <span className="text-slate-300 font-medium text-[11px]">Optimal overlay</span>
           </div>
         )}
         {showHeatmap && (
           <div className="flex items-center gap-2 pl-1 border-l border-slate-700">
-            <span className="text-green-400 text-xs">●</span><span className="text-slate-300 text-[11px]">Safe</span>
-            <span className="text-red-400 text-xs">●</span><span className="text-slate-300 text-[11px]">Exposed</span>
+            <span className="text-slate-200 text-xs">●</span><span className="text-slate-300 text-[11px]">Covered</span>
+            <span className="text-slate-500 text-xs">●</span><span className="text-slate-300 text-[11px]">Exposed</span>
           </div>
         )}
       </div>

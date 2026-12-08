@@ -18,18 +18,15 @@ interface ScoreBarProps {
 function ScoreBar({ label, value }: ScoreBarProps) {
   const barColor = getScoreBarColor(value);
   return (
-    <div className="bg-slate-800/40 border border-slate-800/80 rounded-xl p-2.5">
-      <div className="flex justify-between items-center mb-1.5">
-        <span className="text-xs font-medium text-slate-300">{label}</span>
-        <span className={`text-xs font-bold font-mono ${getScoreColor(value)}`}>
-          {value}<span className="text-[10px] text-slate-500 font-normal">/100</span>
+    <div className="tile tile-tight">
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <span className="truncate text-[11px] font-medium text-slate-300">{label}</span>
+        <span className={`tabular font-mono text-xs font-bold ${getScoreColor(value)}`}>
+          {value}<span className="font-sans text-[11px] font-normal text-slate-500">/100</span>
         </span>
       </div>
-      <div className="h-1.5 bg-slate-900 rounded-full overflow-hidden">
-        <div
-          className={`h-full rounded-full score-bar ${barColor}`}
-          style={{ width: `${value}%` }}
-        />
+      <div className="meter">
+        <span className={`score-bar ${barColor}`} style={{ width: `${value}%` }} />
       </div>
     </div>
   );
@@ -39,33 +36,29 @@ export default function FieldAnalysis({ evaluation, showHeatmap, onToggleHeatmap
   const scoreDiff = prevScore !== undefined ? evaluation.overallScore - prevScore : null;
 
   return (
-    <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-xl backdrop-blur-sm panel-fade">
+    <div className="card panel-fade">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800/80">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 bg-blue-500/10 border border-blue-500/30 rounded-lg flex items-center justify-center">
-            <TrendingUp size={16} className="text-blue-400" />
+      <div className="card-head">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-slate-700/70 bg-slate-800/60">
+            <TrendingUp size={14} className="text-sky-400" />
           </div>
-          <div>
-            <h2 className="text-sm font-bold text-slate-100">Live Field Metrics</h2>
-            <p className="text-[11px] text-slate-400">Real-time coverage & analytics</p>
+          <div className="min-w-0">
+            <h2 className="card-title">Live Field Metrics</h2>
+            <p className="card-sub truncate">Real-time coverage &amp; analytics</p>
           </div>
         </div>
         <button
           onClick={onToggleHeatmap}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
-            showHeatmap
-              ? 'bg-blue-600/25 text-blue-300 border-blue-500/60 shadow-lg shadow-blue-950/40'
-              : 'bg-slate-800/60 text-slate-400 hover:bg-slate-800 hover:text-slate-200 border-slate-700/60'
-          }`}
+          className={`btn btn-sm ${showHeatmap ? 'btn-primary' : 'btn-ghost'}`}
         >
           <Map size={12} />
-          {showHeatmap ? 'Heatmap: ON' : 'Heatmap: OFF'}
+          {showHeatmap ? 'Heatmap on' : 'Heatmap off'}
         </button>
       </div>
 
       {/* Overall score card with tactical gauge */}
-      <div className="bg-gradient-to-b from-slate-800/50 to-slate-900/80 rounded-2xl p-4 mb-4 text-center border border-slate-800/90 shadow-inner">
+      <div className="mb-4 rounded-inner border border-slate-800/90 bg-gradient-to-b from-slate-800/40 to-slate-900/60 p-4 text-center">
         <div className="flex items-center justify-center gap-1.5 mb-1 text-slate-400">
           <Gauge size={13} className="text-slate-400" />
           <p className="text-[11px] font-bold uppercase tracking-wider">Overall Tactical Rating</p>
@@ -100,7 +93,7 @@ export default function FieldAnalysis({ evaluation, showHeatmap, onToggleHeatmap
       </div>
 
       {/* Score breakdown in 2x2 grid */}
-      <div className="grid grid-cols-2 gap-2 mb-3.5">
+      <div className="mb-3 grid grid-cols-2 gap-2">
         <ScoreBar label="Leg-Side" value={evaluation.legSideCoverage} />
         <ScoreBar label="Off-Side" value={evaluation.offSideCoverage} />
         <ScoreBar label="Boundary" value={evaluation.boundaryProtection} />
@@ -109,7 +102,7 @@ export default function FieldAnalysis({ evaluation, showHeatmap, onToggleHeatmap
 
       {/* Exposed zones alert */}
       {evaluation.exposedZones.length > 0 ? (
-        <div className="bg-red-950/30 border border-red-900/50 rounded-xl p-3 mb-3">
+        <div className="mb-3 rounded-inner border border-red-900/50 bg-red-950/25 p-3">
           <div className="flex items-center gap-1.5 mb-2">
             <AlertTriangle size={13} className="text-red-400 flex-shrink-0" />
             <p className="text-xs font-bold text-red-300">Vulnerable Scoring Channels</p>
@@ -126,7 +119,7 @@ export default function FieldAnalysis({ evaluation, showHeatmap, onToggleHeatmap
           </div>
         </div>
       ) : (
-        <div className="bg-green-950/30 border border-green-900/50 rounded-xl p-3 mb-3 flex items-center gap-2">
+        <div className="mb-3 flex items-center gap-2 rounded-inner border border-emerald-900/50 bg-emerald-950/25 p-3">
           <CheckCircle2 size={14} className="text-green-400" />
           <p className="text-xs font-semibold text-green-300">No major critical scoring zones left unprotected!</p>
         </div>
@@ -134,8 +127,8 @@ export default function FieldAnalysis({ evaluation, showHeatmap, onToggleHeatmap
 
       {/* Top Zone coverage details */}
       {evaluation.zoneScores.length > 0 && (
-        <div className="bg-slate-800/30 border border-slate-800 rounded-xl p-3">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Zone Protection Depth</p>
+        <div className="tile">
+          <p className="label mb-2">Zone protection depth</p>
           <div className="space-y-1.5">
             {evaluation.zoneScores
               .sort((a, b) => b.probability - a.probability)
@@ -145,15 +138,12 @@ export default function FieldAnalysis({ evaluation, showHeatmap, onToggleHeatmap
                 return (
                   <div key={i} className="flex items-center gap-2 text-xs">
                     <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${zs.coverage >= 0.65 ? 'bg-green-500' : zs.coverage >= 0.35 ? 'bg-yellow-500' : 'bg-red-500'}`} />
-                    <span className="text-slate-300 flex-1 truncate">{zs.zoneName}</span>
-                    <span className="text-slate-500 font-mono text-[11px]">{(zs.probability * 100).toFixed(0)}%</span>
-                    <div className="w-14 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${getScoreBarColor(pct)}`}
-                        style={{ width: `${pct}%` }}
-                      />
+                    <span className="flex-1 truncate text-slate-300">{zs.zoneName}</span>
+                    <span className="tabular font-mono text-[11px] text-slate-500">{(zs.probability * 100).toFixed(0)}%</span>
+                    <div className="meter w-12">
+                      <span className={getScoreBarColor(pct)} style={{ width: `${pct}%` }} />
                     </div>
-                    <span className={`w-7 text-right font-mono font-bold text-[11px] ${getScoreColor(pct)}`}>{pct}</span>
+                    <span className={`tabular w-7 text-right font-mono text-[11px] font-bold ${getScoreColor(pct)}`}>{pct}</span>
                   </div>
                 );
               })}

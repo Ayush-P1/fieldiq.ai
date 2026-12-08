@@ -21,64 +21,63 @@ export default function WhatIfSimulator({
     : 0;
 
   return (
-    <div className="bg-slate-800/60 border border-slate-700/50 rounded-xl p-5 panel-fade">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 bg-cyan-500/20 rounded-lg flex items-center justify-center">
+    <div className="card panel-fade">
+      <div className="card-head">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-slate-700/70 bg-slate-800/60">
             <FlaskConical size={14} className="text-cyan-400" />
           </div>
-          <h2 className="text-sm font-semibold text-slate-200">What-If Simulator</h2>
+          <div className="min-w-0">
+            <h2 className="card-title">What-If Simulator</h2>
+            <p className="card-sub">Every move, re-scored live</p>
+          </div>
         </div>
         {hasOriginal && (
-          <button
-            onClick={onRestoreOriginal}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-700/60 hover:bg-slate-600/60 text-slate-300 text-xs rounded-lg transition-colors"
-          >
+          <button onClick={onRestoreOriginal} className="btn btn-ghost btn-sm">
             <RotateCcw size={11} />
-            Restore Original
+            Restore
           </button>
         )}
       </div>
 
-      <p className="text-xs text-slate-400 mb-4 leading-relaxed">
+      <p className="mb-4 text-[11px] leading-relaxed text-slate-400">
         Drag fielders on the ground to experiment with placements. Scores update in real-time as you move fielders.
       </p>
 
       {/* Score comparison */}
-      <div className="grid grid-cols-2 gap-3 mb-4">
+      <div className="mb-4 grid grid-cols-2 gap-2">
         {/* Current score */}
-        <div className="bg-slate-900/60 rounded-lg p-3 text-center border border-slate-700/30">
-          <p className="text-xs text-slate-500 mb-1">Current Score</p>
-          <p className={`text-2xl font-black ${getScoreColor(currentScore.overallScore)}`}>
+        <div className="tile text-center">
+          <p className="label mb-1">Current score</p>
+          <p className={`tabular font-mono text-xl font-black ${getScoreColor(currentScore.overallScore)}`}>
             {currentScore.overallScore}
           </p>
-          <p className="text-xs text-slate-500">/100</p>
+          <p className="text-[11px] text-slate-500">/100</p>
         </div>
 
         {/* Original or improvement */}
         {originalScore ? (
-          <div className="bg-slate-900/60 rounded-lg p-3 text-center border border-slate-700/30">
-            <div className="flex items-center justify-center gap-1 mb-1">
-              <History size={10} className="text-slate-500" />
-              <p className="text-xs text-slate-500">Original Score</p>
-            </div>
-            <p className="text-2xl font-black text-slate-400">
+          <div className="tile text-center">
+            <p className="label mb-1 flex items-center justify-center gap-1">
+              <History size={10} className="text-slate-500" /> Original score
+            </p>
+            <p className="tabular font-mono text-xl font-black text-slate-400">
               {originalScore.overallScore}
             </p>
-            <p className="text-xs text-slate-500">/100</p>
+            <p className="text-[11px] text-slate-500">/100</p>
           </div>
         ) : (
-          <div className="bg-slate-900/60 rounded-lg p-3 text-center border border-slate-700/30">
-            <p className="text-xs text-slate-500 mb-1">Improvement</p>
-            <p className="text-2xl font-black text-slate-500">—</p>
-            <p className="text-xs text-slate-500">Move a fielder to track</p>
+          <div className="tile text-center">
+            <p className="label mb-1">Improvement</p>
+            <p className="tabular font-mono text-xl font-black text-slate-500">—</p>
+            <p className="text-[11px] leading-tight text-slate-500">Move a fielder to track</p>
           </div>
         )}
       </div>
 
       {/* Improvement banner */}
       {hasOriginal && (
-        <div className={`rounded-lg p-3 mb-4 text-center border ${
+        <div className={`mb-4 rounded-inner border p-3 text-center ${
           improvement > 0
             ? 'bg-green-950/30 border-green-900/40'
             : improvement < 0
@@ -107,7 +106,7 @@ export default function WhatIfSimulator({
       {/* Metric changes */}
       {originalScore && (
         <div className="space-y-2">
-          <p className="text-xs text-slate-500">Metric Changes</p>
+          <p className="label">Metric changes</p>
           {[
             { label: 'Leg-Side', orig: originalScore.legSideCoverage, curr: currentScore.legSideCoverage },
             { label: 'Off-Side', orig: originalScore.offSideCoverage, curr: currentScore.offSideCoverage },
@@ -133,13 +132,13 @@ export default function WhatIfSimulator({
       )}
 
       {/* Instructions */}
-      <div className="mt-4 bg-slate-900/40 rounded-lg p-3">
-        <p className="text-xs text-slate-500 font-medium mb-1.5">How to use</p>
-        <ul className="text-xs text-slate-400 space-y-1">
+      <div className="tile tile-tight mt-4">
+        <p className="label mb-1.5">How to use</p>
+        <ul className="space-y-1 text-[11px] text-slate-400">
           <li>• Drag any fielder (numbered circles) to reposition</li>
           <li>• Scores update automatically after each move</li>
-          <li>• Click "Analyse My Field" for full AI evaluation</li>
-          <li>• Use "Apply AI Field" to try the AI's arrangement</li>
+          <li>Run an analysis to compare field coverage</li>
+          <li>Use Auto-set to try the optimal arrangement</li>
         </ul>
       </div>
     </div>

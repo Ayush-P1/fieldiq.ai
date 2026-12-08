@@ -150,7 +150,7 @@ export function localFallbackAnalysis(
 
   const reasonText = `In this ${scenario.format} scenario, the ${scenario.bowler} facing a ${scenario.batter} typically creates pressure through controlled line and length. ` +
     `The batter's tendency to ${scenario.batterTendency.toLowerCase().substring(0, 80)} means exposing ${topExposed} is particularly risky. ` +
-    `(⚠️ Rule-based analysis — connect backend with GEMINI_API_KEY for AI-powered insights)`;
+    'Local field analysis — tactical insights are limited while the analysis service is offline.';
 
   return {
     whatYouDidWell: wellText,
@@ -188,7 +188,7 @@ function localChatFallback(
   }
 
   if (lowerMsg.includes('recommend') || lowerMsg.includes('suggest') || lowerMsg.includes('should')) {
-    return `For this scenario (${scenario.name}), I'd recommend: 1) Protect ${scenario.shotZones[0]?.name} — ${(scenario.shotZones[0]?.probability * 100).toFixed(0)}% of shots go there. 2) Ensure at least 2 fielders in the inner circle to save singles. 3) Click "Show AI's Field" to see the full recommended setup.`;
+    return `For this scenario (${scenario.name}), I'd recommend: 1) Protect ${scenario.shotZones[0]?.name} — ${(scenario.shotZones[0]?.probability * 100).toFixed(0)}% of shots go there. 2) Ensure at least 2 fielders in the inner circle to save singles. 3) Select "Optimal overlay" to view the suggested setup.`;
   }
 
   if (lowerMsg.includes('left') || lowerMsg.includes('hand') || lowerMsg.includes('batter')) {
@@ -199,9 +199,9 @@ function localChatFallback(
     return `The ${scenario.bowler} in this scenario means: ${scenario.bowlerType.includes('spin') ? 'Consider slip and bat-pad fielders for turning delivery edge-catches. Spin creates different angles than pace.' : 'Fast bowlers generate edges — slip cordon is valuable. Short-pitched deliveries create pull/hook opportunities.'}`;
   }
 
-  return `As your AI captain, I can see your current field scores ${score}/100. ${
+  return `Your current field scores ${score}/100. ${
     exposed.length > 0
       ? `The main concern is ${exposed[0]} — consider repositioning to cover that zone.`
-      : 'Your field is reasonably set. Try clicking "Analyse My Field" for detailed feedback.'
+      : 'Your field is reasonably set. Run an analysis for detailed feedback.'
   } Ask me about specific zones, your score, or what I'd recommend!`;
 }

@@ -3,9 +3,9 @@ from typing import List, Optional, Dict, Any
 
 
 class FielderPositionSchema(BaseModel):
-    id: str
-    x: float
-    y: float
+    id: str = Field(min_length=1, max_length=32)
+    x: float = Field(ge=-50, le=550, allow_inf_nan=False)
+    y: float = Field(ge=-50, le=550, allow_inf_nan=False)
 
 
 class ZoneScoreSchema(BaseModel):
@@ -70,7 +70,7 @@ class EvaluationSchema(BaseModel):
 
 class AnalyseFieldRequest(BaseModel):
     scenario_id: str
-    fielder_positions: List[FielderPositionSchema]
+    fielder_positions: List[FielderPositionSchema] = Field(max_length=11)
     evaluation: EvaluationSchema
 
 
@@ -84,16 +84,16 @@ class AICaptainResponse(BaseModel):
 
 
 class ChatMessage(BaseModel):
-    role: str  # "user" or "assistant"
-    content: str
+    role: str = Field(max_length=16)  # "user" or "assistant"
+    content: str = Field(max_length=1000)
 
 
 class ChatRequest(BaseModel):
     scenario_id: str
-    message: str
-    fielder_positions: List[FielderPositionSchema]
+    message: str = Field(min_length=1, max_length=1000)
+    fielder_positions: List[FielderPositionSchema] = Field(max_length=11)
     evaluation: Optional[EvaluationSchema] = None
-    conversation_history: List[ChatMessage] = []
+    conversation_history: List[ChatMessage] = Field(default=[], max_length=20)
 
 
 class ChatResponse(BaseModel):

@@ -43,8 +43,8 @@ function CompareRow({ label, userVal, aiVal }: CompareRowProps) {
         </div>
       </div>
       {Math.abs(diff) > 5 && (
-        <p className="text-right text-xs mt-0.5" style={{ color: diff > 0 ? '#4ade80' : '#f87171' }}>
-          {diff > 0 ? `You +${diff}` : `AI +${Math.abs(diff)}`}
+        <p className="text-right text-xs mt-0.5 text-slate-400">
+          {diff > 0 ? `You +${diff}` : `Optimal +${Math.abs(diff)}`}
         </p>
       )}
     </div>
@@ -55,41 +55,46 @@ export default function FieldComparison({ userEval, aiEval, comparisonSummary }:
   const scoreDiff = userEval.overallScore - aiEval.overallScore;
 
   return (
-    <div className="bg-slate-800/60 border border-slate-700/50 rounded-xl p-5 panel-fade">
-      <div className="flex items-center gap-2 mb-4">
-        <div className="w-7 h-7 bg-red-500/20 rounded-lg flex items-center justify-center">
-          <Swords size={14} className="text-red-400" />
+    <div className="card panel-fade">
+      <div className="card-head">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-slate-700/70 bg-slate-800/60">
+            <Swords size={14} className="text-rose-400" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="card-title">Field Battle</h2>
+            <p className="card-sub">Your field vs the optimal setup</p>
+          </div>
         </div>
-        <h2 className="text-sm font-semibold text-slate-200">Field Battle</h2>
       </div>
 
       {/* Big score comparison */}
-      <div className="bg-slate-900/60 rounded-xl p-4 mb-4 border border-slate-700/30">
-        <div className="grid grid-cols-3 gap-2 items-center">
+      <div className="tile mb-4">
+        <div className="grid grid-cols-3 items-center gap-2">
           {/* User score */}
           <div className="text-center">
-            <p className="text-xs text-slate-500 mb-1">Your Field</p>
-            <p className={`text-3xl font-black ${getScoreColor(userEval.overallScore)}`}>
+            <p className="label mb-1">Your field</p>
+            <p className={`tabular font-mono text-2xl font-black ${getScoreColor(userEval.overallScore)}`}>
               {userEval.overallScore}
             </p>
-            <p className="text-xs text-slate-500">/100</p>
+            <p className="text-[11px] text-slate-500">/100</p>
           </div>
 
           {/* VS */}
           <div className="text-center">
-            <p className="text-xl font-black text-slate-500">VS</p>
-            <p className={`text-xs font-semibold mt-1 ${scoreDiff >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-              {scoreDiff > 0 ? `You +${scoreDiff}` : scoreDiff < 0 ? `AI +${Math.abs(scoreDiff)}` : 'Tied!'}
+            <p className="text-sm font-black tracking-wider text-slate-500">VS</p>
+            <p className={`mt-1 text-[11px] font-semibold ${scoreDiff >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+              {scoreDiff > 0 ? `You +${scoreDiff}` : scoreDiff < 0 ? `Optimal +${Math.abs(scoreDiff)}` : 'Tied'}
             </p>
           </div>
 
           {/* AI score */}
           <div className="text-center">
-            <p className="text-xs text-slate-500 mb-1">AI Field</p>
-            <p className="text-3xl font-black text-yellow-400">
+            <p className="label mb-1">Optimal field</p>
+            <p className="tabular font-mono text-2xl font-black text-amber-400">
               {aiEval.overallScore}
             </p>
-            <p className="text-xs text-slate-500">/100</p>
+            <p className="text-[11px] text-slate-500">/100</p>
           </div>
         </div>
       </div>
@@ -99,7 +104,7 @@ export default function FieldComparison({ userEval, aiEval, comparisonSummary }:
         <div className="flex justify-between text-xs text-slate-500 mb-2">
           <span className="text-green-300 font-semibold">You</span>
           <span>Metric</span>
-          <span className="text-yellow-300 font-semibold">AI</span>
+          <span className="text-slate-300 font-semibold">Optimal</span>
         </div>
         <CompareRow label="Leg-Side" userVal={userEval.legSideCoverage} aiVal={aiEval.legSideCoverage} />
         <CompareRow label="Off-Side" userVal={userEval.offSideCoverage} aiVal={aiEval.offSideCoverage} />
@@ -124,7 +129,7 @@ export default function FieldComparison({ userEval, aiEval, comparisonSummary }:
           )}
         </div>
         <div>
-          <p className="text-xs text-slate-500 mb-1.5">AI Exposed Zones</p>
+          <p className="text-xs text-slate-500 mb-1.5">Optimal exposed zones</p>
           {aiEval.exposedZones.length === 0 ? (
             <p className="text-xs text-green-400">✓ None critical</p>
           ) : (
@@ -140,7 +145,7 @@ export default function FieldComparison({ userEval, aiEval, comparisonSummary }:
       </div>
 
       {/* Summary */}
-      <div className="bg-slate-900/40 rounded-lg p-3 text-xs text-slate-300 leading-relaxed italic border border-slate-700/30">
+      <div className="tile tile-tight text-[11px] italic leading-relaxed text-slate-300">
         {comparisonSummary}
       </div>
     </div>
